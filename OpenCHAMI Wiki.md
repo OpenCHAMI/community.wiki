@@ -5,4 +5,4 @@ Welcome to the OpenCHAMI wiki! This wiki is provides a unified guide and documen
 [Deployments](Deployments.md)
 [Use Cases](Advanced%20Use%20Cases.md)
 [Troubleshooting](Troubleshooting.md)
-Getting Involved
+[Getting Involved](Getting%20Involved.md)
