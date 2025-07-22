@@ -1,1 +1,0 @@
-# Using `kexec` to Reboot Nodes For an Upgrade or Specialized Kernel
