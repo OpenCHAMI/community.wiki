@@ -1,3 +1,4 @@
+# Phase II — Boot & Image Infrastructure
 
 3. **Static Discovery & SMD Population**
    - Anatomy of `nodes.yaml`, `ochami discover`

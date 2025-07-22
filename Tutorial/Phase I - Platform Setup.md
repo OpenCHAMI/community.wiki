@@ -1,4 +1,6 @@
 
+# Phase I - Platform Setup
+
 1. **Instance Preparation**
    - Host packages, kernel modules, cgroups, bridge setup, storage directories setup
    - Deploy MinIO, nginx, and registry
