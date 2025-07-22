@@ -1,3 +1,5 @@
+# Troubleshooting
+
 Sometimes, things don't always work out as we would expect them to when trying to install the services or boot nodes. Whether your issue is related to the services or configuration, this section covers a list of issues you may run into working with OpenCHAMI. Keep in mind that this list is continuously updated as the software is changed.
 
 ### Services Not Starting

@@ -1,3 +1,5 @@
+# Serving the Root Filesystem with NFS (import-image.sh)
+
 For the [tutorial](https://github.com/OpenCHAMI/tutorial-2025), we served images via HTTP with a local S3 bucket using MinIO and an OCI registry. We could instead serve our images by network mounting the directories that hold our images with NFS. We can spin up a NFS server on the head node by including NFS tools in our base image and configure our nodes to mount the images.
 
 Configure NFS to serve your SquashFS `nfsroot` with as much performance as possible.

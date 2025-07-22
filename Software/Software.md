@@ -1,3 +1,5 @@
+# Software
+
 The OpenCHAMI project contains a collection of software built to discover, manage, and provision nodes. This sections contains a brief introduction and user guide to quickly get you started with each tool or service.
 
 - **[Magellan](Magellan.md)** - Redfish-based tool for automatic node discovery and firmware management
