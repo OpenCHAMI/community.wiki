@@ -7,7 +7,7 @@ For this demonstration, we have two prerequisites:
 
 The `magellan` repository has an emulator included in the project that we can used for quick and dirty testing. This is useful if we want to try out the capabilities of the tool without have to put to much time and effort setting up an environment. However, we want to use multiple BMCs to show how `magellan` can distinguish between Redfish and non-Redfish services.
 
-TODO: Add content setting up multiple emulated BMCs with Redfish services (the quickstart in the deployment-recipes has this already). 
+**TODO: Add content setting up multiple emulated BMCs with Redfish services (the quickstart in the deployment-recipes has this already).**
 
 ### Performing a Scan
 

@@ -6,22 +6,8 @@
       {
         "id": "293ae152699ad4dc",
         "type": "tabs",
-        "dimension": 58.608695652173914,
+        "dimension": 48.892405063291136,
         "children": [
-          {
-            "id": "e7be67cc73914413",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Use Cases/Advanced Use Cases.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Advanced Use Cases"
-            }
-          },
           {
             "id": "ea383a5dae57775a",
             "type": "leaf",
@@ -50,43 +36,25 @@
               "title": "Adding SLURM and MPI to the Compute Node"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       },
       {
         "id": "5575fc1f3edcb038",
         "type": "tabs",
-        "dimension": 41.391304347826086,
+        "dimension": 51.10759493670886,
         "children": [
           {
             "id": "2e25f7a996a520e8",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "OpenCHAMI Wiki.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "OpenCHAMI Wiki"
-            }
-          },
-          {
-            "id": "c4d0bb8b9f100417",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Use Cases/Advanced Use Cases.md",
-                "mode": "source",
-                "source": false
-              },
-              "icon": "lucide-file",
-              "title": "Advanced Use Cases"
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -143,7 +111,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 213.5
+    "width": 200
   },
   "right": {
     "id": "f3c2a2165de3d045",
@@ -159,7 +127,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Use Cases/Advanced Use Cases.md",
+                "file": "Use Cases/Adding SLURM and MPI to the Compute Node.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -169,7 +137,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for Advanced Use Cases"
+              "title": "Backlinks for Adding SLURM and MPI to the Compute Node"
             }
           },
           {
@@ -220,7 +188,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 300
+    "width": 200
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -232,26 +200,27 @@
       "command-palette:Open command palette": false
     }
   },
-  "active": "a9a4b24504ce51fe",
+  "active": "3e1275d1c1e5449d",
   "lastOpenFiles": [
     "Use Cases/Discovering Nodes Dynamically with Redfish.md",
+    "Use Cases/Using Image Layers to Customize Boot Image with a Common Base.md",
+    "Software/Magellan.md",
+    "Deployments/Deployments.md",
+    "Deployments/Deploying with Docker Compose.md",
+    "Deployments/Deploying with Podman Quadlets.md",
+    "Troubleshooting.md",
+    "Getting Started.md",
+    "OpenCHAMI Wiki.md",
     "Use Cases/Advanced Use Cases.md",
     "Use Cases/Using `kexec` to Reboot Nodes For an Upgrade or Specialized Kernel.md",
-    "Use Cases/Enable WireGuard Security for the `cloud-init-server`.md",
-    "Use Cases/Using Image Layers to Customize Boot Image with a Common Base.md",
     "Use Cases/Serving the Root Filesystem with NFS (import-image.sh).md",
+    "Use Cases/Enable WireGuard Security for the `cloud-init-server`.md",
     "Use Cases/Adding SLURM and MPI to the Compute Node.md",
     "Getting Involved.md",
-    "Troubleshooting.md",
-    "OpenCHAMI Wiki.md",
-    "Getting Started.md",
     "Software/Software.md",
-    "Deployments/Deploying with Podman Quadlets.md",
     "Use Cases",
-    "Software/Magellan.md",
     "Deployments",
     "Software",
-    "Deployments/Deployments.md",
     "Software/State Management Database (SMD).md",
     "Untitled.canvas",
     "Welcome.md",
