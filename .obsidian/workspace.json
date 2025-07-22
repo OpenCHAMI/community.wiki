@@ -28,12 +28,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Use Cases/Adding SLURM and MPI to the Compute Node.md",
+                "file": "Tutorial/Environments/AWS Tutorial Environment.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Adding SLURM and MPI to the Compute Node"
+              "title": "AWS Tutorial Environment"
             }
           }
         ],
@@ -111,7 +111,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 302.5
   },
   "right": {
     "id": "f3c2a2165de3d045",
@@ -127,7 +127,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Use Cases/Adding SLURM and MPI to the Compute Node.md",
+                "file": "Tutorial/Environments/AWS Tutorial Environment.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -137,7 +137,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for Adding SLURM and MPI to the Compute Node"
+              "title": "Backlinks for AWS Tutorial Environment"
             }
           },
           {
@@ -202,6 +202,17 @@
   },
   "active": "3e1275d1c1e5449d",
   "lastOpenFiles": [
+    "Tutorial/Environments/Jetstream2 Tutorial Environment.md",
+    "Tutorial/Environments/AWS Tutorial Environment.md",
+    "Tutorial/Phase II — Boot & Image Infrastructure.md",
+    "Tutorial/Environments",
+    "Untitled",
+    "Tutorial/Phase I - Platform Setup.md",
+    "Tutorial/OpenCHAMI Tutorial.md",
+    "Getting Involved.md",
+    "Tutorial",
+    "Getting Started.md",
+    "Use Cases/Adding SLURM and MPI to the Compute Node.md",
     "Use Cases/Discovering Nodes Dynamically with Redfish.md",
     "Use Cases/Using Image Layers to Customize Boot Image with a Common Base.md",
     "Software/Magellan.md",
@@ -209,14 +220,11 @@
     "Deployments/Deploying with Docker Compose.md",
     "Deployments/Deploying with Podman Quadlets.md",
     "Troubleshooting.md",
-    "Getting Started.md",
     "OpenCHAMI Wiki.md",
     "Use Cases/Advanced Use Cases.md",
     "Use Cases/Using `kexec` to Reboot Nodes For an Upgrade or Specialized Kernel.md",
     "Use Cases/Serving the Root Filesystem with NFS (import-image.sh).md",
     "Use Cases/Enable WireGuard Security for the `cloud-init-server`.md",
-    "Use Cases/Adding SLURM and MPI to the Compute Node.md",
-    "Getting Involved.md",
     "Software/Software.md",
     "Use Cases",
     "Deployments",
