@@ -402,6 +402,79 @@ Often, we want to allocate nodes for different purposes using different images. 
 
 # Using `kexec` to Reboot Nodes For an Upgrade or Specialized Kernel
 
+`kexec-load.sh`
+```bash
+#!/usr/bin/env sh
+
+if [ 512000000 -gt $(cat /proc/meminfo | grep -F 'MemTotal' | grep -oE '[0-9]+' | tr -d '\n'; echo 000) ]; then
+    echo 'Not enough memory to safely load the kernel' >&2
+    exit 0
+fi
+
+if lspci 2>/dev/null  | grep -qi '3D controller'; then
+    echo 'GPUs detected. Not loading kernel to prevent system instability' >&2
+    exit 0
+fi
+
+
+# Might need to tweak this if the kernel is in a different spot
+exec kexec -l "/boot/vmlinuz-$(uname -r)" --initrd="/boot/initramfs-$(uname -r).img" --reuse-cmdline
+```
+`kexec-update.sh`
+```bash
+#!/bin/bash
+
+#set -x
+
+set -e
+
+# This whole script is a bit heavy on the heuristics.
+# It would be much better to patch BSS to do JSON output.
+
+# This gets the MAC address of the first interface with an IP address
+MAC="$(ip addr | grep -A10 'state UP' | grep -oP -m1 '(?<=link/ether )[a-f0-9:]+')"
+
+# This gets the bss IP address from the kernel commandline
+BSS_IP="$(grep -oP '(?<=bss=)[^:/ ]+' /proc/cmdline | tail -n1)"
+
+# When I use the NID it just returns a script that chains into the MAC address one
+echo 'Getting boot script...'
+BOOT_SCRIPT="$(curl -s "http://$BSS_IP:8081/apis/bss/boot/v1/bootscript?mac=$MAC&json=1")"
+
+if [ -z "$BOOT_SCRIPT" ]; then
+    echo 'Empty boot script! Aborting...'
+    exit 1
+fi
+
+INITRD="$(echo $BOOT_SCRIPT | jq -r .initrd.path)"
+if [ -z "$INITRD" ]; then
+    echo 'No initrd URL. Aborting...'
+    exit 2
+fi
+
+KERNEL="$(echo $BOOT_SCRIPT | jq -r .kernel.path)"
+if [ -z "$KERNEL" ]; then
+    echo 'No kernel URL. Aborting...'
+    exit 3
+fi
+
+PARAMS="$(echo $BOOT_SCRIPT | jq -r .params)"
+if [ -z "$PARAMS" ]; then
+    echo 'No kernel params. Aborting...'
+    exit 2
+fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo 'Getting kernel...'
+curl -so "$TMP/kernel" "$KERNEL"
+echo 'Getting initrd...'
+curl -so "$TMP/initrd" "$INITRD"
+
+kexec -l "$TMP/kernel" --initrd "$TMP/initrd" --command-line "$PARAMS"
+echo 'All done!'
+```
 # Discovering Nodes Dynamically with Redfish
 
 In the tutorial, we used static discovery to populate our inventory in SMD instead of dynamically discovering nodes on our network. Static discovery is good when we know beforehand the MAC address, IP address, xname, and/or node ID of our nodes and guarantees deterministic behavior. However, sometimes we might not know these properties or we may want to check the current state of our hardware, say for a failure. In these scenario, we can probe our hardware dynamically using the scanning feature from `magellan` and then update the state of our inventory.
