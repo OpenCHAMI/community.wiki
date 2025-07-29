@@ -1,16 +1,15 @@
-# Advanced Use Cases
-After going through the [tutorial](https://github.com/OpenCHAMI/tutorial-2025), you should be familiar and comfortable enough with OpenCHAMI to make changes to the deployment process and configuration. We're going to cover some of the more common use-cases that an OpenCHAMI user would want to pursue.
+After going through the [tutorial](Tutorial.md), you should be familiar and comfortable enough with OpenCHAMI to make changes to the deployment process and configuration. We're going to cover some of the more common use-cases that an OpenCHAMI user would want to pursue.
 
 At this point, we can use what we have learned so far in the OpenCHAMI tutorial to customize our nodes in various ways such as changing how we serve images, deriving new images, and updating our cloud-init config. This sections explores some of the use cases that you may want to explore to utilize OpenCHAMI to fit your own needs.
 
 Some of the use cases includes:
 
-1. [Adding SLURM and MPI to the Compute Node](Adding%20SLURM%20and%20MPI%20to%20the%20Compute%20Node.md)
-2. [Serving the Root Filesystem with NFS](Serving%20the%20Root%20Filesystem%20with%20NFS%20(import-image.sh).md)
-3. [Enable WireGuard Security for the `cloud-init-server`](Enable%20WireGuard%20Security%20for%20the%20`cloud-init-server`.md)
-4. [Using Image Layers to Customize Boot Image with a Common Base](Using%20Image%20Layers%20to%20Customize%20Boot%20Image%20with%20a%20Common%20Base.md)
-5. [Using `kexec` to Reboot Nodes For an Kernel Upgrade or Specialized Kernel](Using%20`kexec`%20to%20Reboot%20Nodes%20For%20an%20Upgrade%20or%20Specialized%20Kernel.md)
-6. [Discovering Nodes Dynamically with Redfish](Discovering%20Nodes%20Dynamically%20with%20Redfish.md)
+1. [Adding SLURM and MPI to the Compute Node](#adding-slurm-and-mpi-to-the-compute-node)
+2. [Serving the Root Filesystem with NFS](#serving-the-root-filesystem-with-nfs)
+3. [Enable WireGuard Security for the `cloud-init-server`](#enable-wireguard-security-for-the-cloud-init-server)
+4. [Using Image Layers to Customize Boot Image with a Common Base](#using-image-layers-to-customize-boot-image-with-a-common-base)
+5. [Using `kexec` to Reboot Nodes For an Kernel Upgrade or Specialized Kernel](#using-kexec-to-reboot-nodes-for-an-upgrade-or-specialized-kernel)
+6. [Discovering Nodes Dynamically with Redfish](#discovering-nodes-dynamically-with-redfish)
 
 ## Adding SLURM and MPI to the Compute Node
 
@@ -243,7 +242,7 @@ If you saw the output above, you should now be able to inspect the output of the
 
 And that's it! You have successfully launched an MPI job with SLURM from an OpenCHAMI deployed system. 
 
-# Serving the Root Filesystem with NFS (import-image.sh)
+# Serving the Root Filesystem with NFS
 
 For the [tutorial](https://github.com/OpenCHAMI/tutorial-2025), we served images via HTTP with a local S3 bucket using MinIO and an OCI registry. We could instead serve our images by network mounting the directories that hold our images with NFS. We can spin up a NFS server on the head node by including NFS tools in our base image and configure our nodes to mount the images.
 

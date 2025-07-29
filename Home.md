@@ -6,7 +6,7 @@ Welcome to the OpenCHAMI wiki! This wiki is provides a unified guide and documen
 
 Looking to get started with OpenCHAMI? Take a look at [[Getting Started]].
 
-Want to get involved or contribute to OpenCHAMI? See [[Getting Started#Getting Involved|Getting Involved]].
+Want to get involved or contribute to OpenCHAMI? See [Getting Involved](Getting%20Started#Getting%20Involved).
 
 ## Software
 
