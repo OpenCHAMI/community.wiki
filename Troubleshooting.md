@@ -36,11 +36,12 @@ BdsDxe: failed to load Boot0001 "UEFI PXEv4 (MAC:525400BEEF01)" from PciRoot(0x0
 #### Node Cannot Make Request to S3
 
 Sometimes the node may not be able to complete a request to the DHCP to get the iPXE binary.
-### Images Are Not Pushed to S3 Bucket
+### Images Are Not Pushing to S3 Bucket
 
-### Image Are Not Pushed to the OCI Registry
+### Image Are Not Pushing to the OCI Registry
 
 ### Errors Caused By SELinux
+
 
 If you see an error like the one below after using `s3cmd` to create your S3 buckets, try disabling SELinux and try again.
 
