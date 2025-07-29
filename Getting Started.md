@@ -1,4 +1,3 @@
-# Getting Started
 
 OpenCHAMI provides a [[Tutorial#OpenCHAMI Tutorial|tutorial]] to introduce new users to the project. This tutorial demonstrates how to quickly jump start a development environment with the OpenCHAMI services using Podman quadlets and `systemd`. The main part of the tutorial is organized into 2 phases that covers the following topics:
 

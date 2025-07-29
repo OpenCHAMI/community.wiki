@@ -4,7 +4,9 @@ Welcome to the OpenCHAMI wiki! This wiki is provides a unified guide and documen
 
 ## Getting Started
 
-Looking to get started with OpenCHAMI? Take a look at [[Getting Started]]
+Looking to get started with OpenCHAMI? Take a look at [[Getting Started]].
+
+Want to get involved or contribute to OpenCHAMI? See [[Getting Started#Getting Involved|Getting Involved]].
 
 ## Software
 
@@ -21,7 +23,3 @@ For documentation on deployment strategies that go beyond the basics, see [[Adva
 ## Troubleshooting
 
 See [[Troubleshooting]] for a compendium of how to troubleshoot common issues with OpenCHAMI.
-
-## Getting Involved
-
-Want to get involved or contribute to OpenCHAMI? See [[Getting Involved]].

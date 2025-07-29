@@ -1,4 +1,3 @@
-# Deployments
 
 There are several ways to install and deploy OpenCHAMI. This document covers some of the more common ways that the services can be deployed using containers, virtual machines, and bare metal binaries. Keep in mind that not all deployments are officially supported.
 
