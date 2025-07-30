@@ -23,6 +23,7 @@ The OpenCHAMI project contains a collection of software built to discover, manag
 We can use CLI tools like `magellan` for dynamic discovery using Redfish. 
 
 Some of the features include:
+
 - Scanning IPv4 addresses for Redfish devices
 - Attempts to read inventory 
 - Write to flat files
@@ -50,21 +51,28 @@ Also like SMD, the OpenCHAMI fork allows protecting API endpoints with JWT verif
 The OpenCHAMI version of BSS can be found [here](https://github.com/OpenCHAMI/bss).
 ### Image Builder
 
-This is a simple Python wrapper around the `buildah` CLI.
+This is a simple Python wrapper around the `buildah` CLI. The tool uses YAML config files to define image recipes. Images are built to be OCI compatible or SquashFS formats. Image layers can be reused as parents to build new images and served using S3 buckets. 
+
+The main repository with examples can be found [here](https://github.com/OpenCHAMI/image-builder)
 ### Cloud-Init Server
 
-The 
+The cloud-init-server is a HPC-centric metadata server built from the ground up for post-boot configuration. It uses SMD groups to decide which configurations to send to each node. The cloud-init server is also capable of establishing a WireGuard VPN to protect traffic to and from nodes.
 
+The server is built to work in conjunction with the upstream `cloud-init` client by Canonical.
+
+The server code can be found [here](https://github.com/OpenCHAMI/cloud-init).
 ### CoreSMD
 
-This is a plugin for CoreDHCP that pulls inventory data from SMD to assign IP address to nodes.
+This is a plugin for CoreDHCP that pulls MAC addresses, IP addresses, and name information from SMD. **Needs more information.**
 
+The plugin can be found [here](https://github.com/OpenCHAMI/coresmd).
 ### OpenCHAMI Client
 
-The `ochami` CLI provides a frontend for interacting with OpenCHAMI services and simplifies most operations that would normally be peformed with `curl`. For example, making a request to add and return the boot script for a node is greatly simplified.
+The `ochami` CLI provides a frontend for interacting with OpenCHAMI services and simplifies most operations that would normally be peformed with `curl`. It contains a wealth of documentation in its man pages for. It makes managing a collection of node clusters simple and adds conveniences designed specifically for OpenCHAMI, such as:
 
-```bash
-ochami bss bootscript get
-```
+1. static ("fake") hardware discovery
+2. configuring boot parameters
+3. set cloud-init metadata
+4. manage system hardware inventory
 
-More information about the `ochami` CLI can be found [here](https://github.com/OpenCHAMI/ochami).
+Documentation about the `ochami` CLI can be found [here](https://github.com/OpenCHAMI/ochami).
