@@ -1,3 +1,4 @@
+## Main Tools and Services
 
 The OpenCHAMI project contains a collection of software built to discover, manage, and provision nodes. This sections contains a brief introduction and user guide to quickly get you started with each tool or service.
 
@@ -7,30 +8,63 @@ The OpenCHAMI project contains a collection of software built to discover, manag
 - **[Image Builder](#image-builder)** - Tooling for creating SquashFS filesystems for remote booting HPC Nodes
 - **[Cloud-Init Server](#cloud-init-server)** - Automatic generation of cloud-init payloads with optional machine identity and optional transport layer security through WireGuard
 - **[CoreSMD](#coresmd)** - CoreDHCP plugin for autmatically updating the DHCP configuration based on information from the rest of OpenCHAMI
+- [OpenCHAMI Client (ochami)](#openchami-client) - A frontend tool that abstracts interactions with OpenCHAMI services
 
-### Third Party Open Source
+## Third Party Open Source
 
 - **[Step-CA](https://smallstep.com/certificates/)** - ACME certificate authority designed to be run as a microservice
 - **[Haproxy](https://www.haproxy.org/)** - Reverse proxy for allowing all microservices to be accessible through a single http(s) host
 - **[Ory Hydra](https://github.com/ory/hydra)** - OIDC provider to use site identity for authorization within OpenCHAMI
 - **[Postgresql](https://www.postgresql.org/)** - Database persistence for services that need it
 
-## Magellan
+## Brief Software Overview
+### Magellan
+
 We can use CLI tools like `magellan` for dynamic discovery using Redfish. 
+
 Some of the features include:
 - Scanning IPv4 addresses for Redfish devices
 - Attempts to read inventory 
 - Write to flat files
 - Manages BMC secret credentials securely
-The repository can be found [here](https://github.com/OpenCHAMI/magellan).
-## State Management Database
+
+Here's a quick rundown how to use `magellan`:
+
+1. Perform a scan on a network
+2. Add BMC credentials to secret store
+3. Collect inventory data from BMCs
+4. Store inventory data in SMD
+
+More information about the tool can be found [here](https://github.com/OpenCHAMI/magellan).
+### State Management Database
+
 This is a fork from the original service inherited from CSM to manage inventory. Some features have been modified for SMD to work with OpenCHAMI, such as the inclusion of JWT verification for authorization and optionally enabling the internal discovery feature.  
 
 The OpenCHAMI version of SMD can be found [here](https://github.com/OpenCHAMI/smd).
-## Boot Script Service
-Like SMD, this service is a fork inherited from CSM for managing boot scripts. 
-## Image Builder
-This is a simple 
-## Cloud-Init Server
+### Boot Script Service
 
-## CoreSMD
+Like SMD, this service is a fork inherited from CSM for managing boot scripts. This service generates custom iPXE scripts and allows specifying kernel, initramfs, and kernel cmdline args. BSS must read instance details from SMD and can inject per-instance information like spire tokens.
+
+Also like SMD, the OpenCHAMI fork allows protecting API endpoints with JWT verification. When making requests to modify boot parameters, a JWT must be supplied in the request header.
+
+The OpenCHAMI version of BSS can be found [here](https://github.com/OpenCHAMI/bss).
+### Image Builder
+
+This is a simple Python wrapper around the `buildah` CLI.
+### Cloud-Init Server
+
+The 
+
+### CoreSMD
+
+This is a plugin for CoreDHCP that pulls inventory data from SMD to assign IP address to nodes.
+
+### OpenCHAMI Client
+
+The `ochami` CLI provides a frontend for interacting with OpenCHAMI services and simplifies most operations that would normally be peformed with `curl`. For example, making a request to add and return the boot script for a node is greatly simplified.
+
+```bash
+ochami bss bootscript get
+```
+
+More information about the `ochami` CLI can be found [here](https://github.com/OpenCHAMI/ochami).
