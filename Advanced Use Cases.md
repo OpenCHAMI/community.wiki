@@ -1,8 +1,8 @@
 After going through the [tutorial](Tutorial.md), you should be familiar and comfortable enough with OpenCHAMI to make changes to the deployment process and configuration. We're going to cover some of the more common use-cases that an OpenCHAMI user would want to pursue.
 
-At this point, we can use what we have learned so far in the OpenCHAMI tutorial to customize our nodes in various ways such as changing how we serve images, deriving new images, and updating our cloud-init config. This sections explores some of the use cases that you may want to explore to utilize OpenCHAMI to fit your own needs.
+At this point, we can use what we have learned so far in the tutorial to customize our nodes in various ways such as changing how we serve images, deriving new images, updating our cloud-init config, and running MPI jobs. This sections explores some of the use cases that you may want to explore to utilize OpenCHAMI to fit your own needs.
 
-Some of the use cases includes:
+Some of the use cases include:
 
 1. [Adding SLURM and MPI to the Compute Node](#adding-slurm-and-mpi-to-the-compute-node)
 2. [Serving the Root Filesystem with NFS](#serving-the-root-filesystem-with-nfs)
@@ -11,15 +11,18 @@ Some of the use cases includes:
 5. [Using `kexec` to Reboot Nodes For an Kernel Upgrade or Specialized Kernel](#using-kexec-to-reboot-nodes-for-an-upgrade-or-specialized-kernel)
 6. [Discovering Nodes Dynamically with Redfish](#discovering-nodes-dynamically-with-redfish)
 
+> [!NOTE]
+> This guide generally assumes that you have completed the tutorial and already have a working OpenCHAMI deployment.
 ## Adding SLURM and MPI to the Compute Node
 
-After getting our nodes to boot using our compute images, let's try running a test MPI job. We need to install and configure both SLURM and MPI to do so. We can do this at least two ways here:
+After getting our nodes to boot using our compute images, let's try to install SLURM using the OpenHPC recipe and run a test MPI job. We can do this at least two ways here:
 
-- Create a new `compute-mpi` image similar to the `compute-debug` image using the `compute-base` image as a base. You do not have to rebuild the parent images unless you want to make changes to them, but keep in mind that you will also have to rebuild any derivative images.
+- Create a new `compute-slurm` image similar to the `compute-debug` image using the `compute-base` image as a base. You do not have to rebuild the parent images unless you want to make changes to them, but keep in mind that you will also have to rebuild any derivative images as well. See the [Building Into the Image](#building-into-the-image) section for this method.
+- Change the cloud-init config to install SLURM and OpenMPI (or any other MPI package of choice) on boot. See the [Installing via Cloud-Init](#installing-via-cloud-init) section for this method.
 
 ### Building Into the Image
 
-We can use the `image-builder` tool to include the SLURM and OpenMPI packages directly in the image. Since we're building a new image for our compute node, we'll base our new image on the compute image definition from the tutorial. 
+We can use the `image-builder` tool to build a new image with the SLURM and OpenMPI packages directly in the image. Since the new image will be for the compute nodes, we'll base our new image on the `compute-base` image definition from the tutorial. 
 
 You should already have a directory at `/opt/workdir/images`. Make sure you already have a base compute image with `s3cmd ls`.
 
@@ -27,7 +30,8 @@ You should already have a directory at `/opt/workdir/images`. Make sure you alre
 # TODO: put the output of `s3cmd ls` here with the compute-base image
 ```
 
-If you do not have the image, go back to [this step](https://github.com/OpenCHAMI/tutorial-2025/blob/main/Phase%202/Readme.md#243-configure-the-base-compute-image) in the tutorial, build the image, and push it to S3. Once you have done that, proceed to the next step.
+> [!TIP]
+> If you do not already have the image, go back to [this step](https://github.com/OpenCHAMI/tutorial-2025/blob/main/Phase%202/Readme.md#243-configure-the-base-compute-image) from the tutorial, build the image, and push it to S3. Once you have done that, proceed to the next step.
 
 Now, edit a new file at path `/opt/workdir/images/compute-slurm-rocky9.yaml` and copy the contents below. 
 
