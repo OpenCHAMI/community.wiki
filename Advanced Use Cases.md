@@ -18,8 +18,63 @@ Some of the use cases include:
 After getting our nodes to boot using our compute images, let's try to install SLURM using the OpenHPC recipe and run a test MPI job. We can do this at least two ways here:
 
 - Create a new `compute-slurm` image similar to the `compute-debug` image using the `compute-base` image as a base. You do not have to rebuild the parent images unless you want to make changes to them, but keep in mind that you will also have to rebuild any derivative images as well. See the [Building Into the Image](#building-into-the-image) section for this method.
+
 - Change the cloud-init config to install SLURM and OpenMPI (or any other MPI package of choice) on boot. See the [Installing via Cloud-Init](#installing-via-cloud-init) section for this method.
 
+### Prepare the Head Node
+
+Before we install SLURM, we need to install `munge` and set up the munge keys across our cluster. Let's download and install the latest release.
+
+```bash
+curl -fsSL https://github.com/dun/munge/releases/download/munge-0.5.16/munge-0.5.16.tar.xz
+tar xJf munge-0.5.16.tar.xz
+cd munge-0.5.16
+./configure \
+	--prefix=/usr \
+    --sysconfdir=/etc \
+    --localstatedir=/var \
+	--runstatedir=/run
+make
+make check
+sudo make install
+```
+
+This will install `munge` on the head node. Then, create a munge key stored in `/etc/munge/munge.key` as a *non-root* user.
+
+```bash
+sudo -u munge /usr/sbin/mungekey --verbose
+```
+
+Then we can enable and start the `munge` service.
+
+```bash
+sudo systemctl enable --now munge.service
+```
+
+> [!WARNING]
+> The clock must be synced across all of your nodes for `munge` to work!
+
+Let's now install the SLURM server using the recommended method for production. 
+
+```bash
+curl -fsSL https://download.schedmd.com/slurm/slurm-25.05.1.tar.bz2
+rpmbuild -ta slurm-25.05.1.tar.bz2
+```
+
+Enable and start the `slurmctld` service on the head node (aka the "controller" node).
+
+```bash
+systemctl enable --now slurmctld
+```
+
+### Prepare the Compute Nodes
+
+Once the compute nodes have booted, we need to set them up like we did the head node. Like before, we need to do two things:
+
+1. Propagate the `/etc/munge/mungekey` created on the head node
+2. Install SLURM and start `slurmd` service
+
+Both of these steps can be done either in the image or the cloud-init configuration.
 ### Building Into the Image
 
 We can use the `image-builder` tool to build a new image with the SLURM and OpenMPI packages directly in the image. Since the new image will be for the compute nodes, we'll base our new image on the `compute-base` image definition from the tutorial. 
@@ -31,9 +86,9 @@ You should already have a directory at `/opt/workdir/images`. Make sure you alre
 ```
 
 > [!TIP]
-> If you do not already have the image, go back to [this step](https://github.com/OpenCHAMI/tutorial-2025/blob/main/Phase%202/Readme.md#243-configure-the-base-compute-image) from the tutorial, build the image, and push it to S3. Once you have done that, proceed to the next step.
+> If you do not already have the `compute-base` image, go back to [this step](https://github.com/OpenCHAMI/tutorial-2025/blob/main/Phase%202/Readme.md#243-configure-the-base-compute-image) from the tutorial, build the image, and push it to S3. Once you have done that, proceed to the next step.
 
-Now, edit a new file at path `/opt/workdir/images/compute-slurm-rocky9.yaml` and copy the contents below. 
+Now, edit a new file at path `/opt/workdir/images/compute-slurm-rocky9.yaml` and copy the contents below into it. 
 
 ```bash
 options:
@@ -67,9 +122,21 @@ repos:
 packages:
   - slurm
   - openmpi
+
+cmds:
+	# Add 'slurm' user to run 'slurmd'
+	- cmd: "useradd -mG wheel slurm"
+	
+	# Enable and start the 'slurmd' service	
+	- cmd: "systemctl enable --now slurmd"
+
+copyfiles:
+	# Copy the munge.key from the head node into the image
+	- '/etc/munge/munge.key:/etc/munge/munge.key'
+	
 ```
 
-Notice that the only changes to the new image definition were to the `options.name` and `packages`. Since we're basing this image on another image, we only need the packages we want to add to the new image. We can build the image and push it to S3 now.
+Notice the changes to the new image definition. We changed the `options.name` and added `packages`, `cmds`, and `copyfiles`. Since we're basing this image on another image, we only need the packages we want to add to the new image. We can build the image and push it to S3 now.
 
 ```bash
 podman run --rm --device /dev/fuse --network host -e S3_ACCESS=admin -e S3_SECRET=admin123 -v /opt/workdir/images/compute-slurm-rocky9.yaml:/home/builder/config.yaml ghcr.io/openchami/image-build:latest image-build --config config.yaml --log-level DEBUG
@@ -117,7 +184,7 @@ sudo virt-install \
 Your compute node should start up with iPXE output. If your node does not boot, check the [troubleshooting](Troubleshooting.md) sections for common issues.
 ### Installing via Cloud-Init
 
-Alternatively, we can install the necessary SLURM and MPI packages after booting by adding packages to our cloud-init config and use the `cmds` section for configuration.
+Alternatively, we can install the necessary SLURM and MPI packages after booting by adding packages to our cloud-init config and run a couple of commands to configure.
 
 Let's start by making changes to the cloud-init config file  in `/opt/workdir/cloud-init/computes.yaml`  that we used previously. Note that we are using a pre-built RPMs to install SLURM and OpenMPI from the Rocky 9 repos.
 
@@ -142,14 +209,10 @@ Let's start by making changes to the cloud-init config file  in `/opt/workdir/cl
 	    - slurm
 	    - openmpi
       cmds:
-	    - systemctl enable slurmctld
-	    - systemctl enable slurmdbd
+	    - systemctl enable slurmd
 ```
 
 We added the `packages` section to tell cloud-init to install the `slurm` and `openmpi` packages after booting the compute
-
-### Prepare SLURM on Head Node
-
 ### Run a Sample MPI job across two VMs
 
 After we have installed both SLURM and OpenMPI on the compute node, let's try and launch a "hello world" MPI job. To do so, we will need three things:
@@ -158,9 +221,9 @@ After we have installed both SLURM and OpenMPI on the compute node, let's try an
 2. Compiled MPI executable binary
 3. SLURM job script
 
-We create the MPI program in C. First, create a new directory to store our source code. Then, edit the `/opt/workdir/apps/hello.c` file. 
+We create the MPI program in C. First, create a new directory to store our source code. Then, edit the `/opt/workdir/apps/hello.c` file.
 
-```bash
+```shell
 mkdir -p /opt/workdir/apps/mpi/hello
 # edit /opt/workdir/apps/mpi/hello/hello.c
 ```
@@ -482,10 +545,10 @@ echo 'All done!'
 
 In the tutorial, we used static discovery to populate our inventory in SMD instead of dynamically discovering nodes on our network. Static discovery is good when we know beforehand the MAC address, IP address, xname, and/or node ID of our nodes and guarantees deterministic behavior. However, sometimes we might not know these properties or we may want to check the current state of our hardware, say for a failure. In these scenario, we can probe our hardware dynamically using the scanning feature from `magellan` and then update the state of our inventory.
 
-For this demonstration, we have two prerequisites:
+For this demonstration, we have two prerequisites before we get started:
 
 1. Emulate board management controllers (BMCs) with running Redfish services
-2. Have a running instance of SMD or a full deployment of OpenCHAMI
+2. Have a running instance of SMD or a full running deployment of the OpenCHAMI services
 
 The `magellan` repository has an emulator included in the project that we can used for quick and dirty testing. This is useful if we want to try out the capabilities of the tool without have to put to much time and effort setting up an environment. However, we want to use multiple BMCs to show how `magellan` can distinguish between Redfish and non-Redfish services.
 
@@ -498,12 +561,12 @@ A scan sends out requests to all devices on a network specified with the `--subn
 Let's do a scan and see what we can find on our network. We should be able to find all of our emulated BMCs without having to worry too much about any other services.
 
 ```bash
-magellan scan --subnet 172.16.0.100/24
+magellan scan --subnet 172.16.0.100/24 --cache ./assets.db
 ```
 
-This command should not have any output if it runs successfully. By default, the cache will be stored in `/tmp/$USER/magellan/assets.db` in a tiny SQLite 3 database. If we want to store this somewhere else, we can specify a path with the `--cache` flag. 
+This command should not have any output if it runs successfully. By default, the cache will be stored in `/tmp/$USER/magellan/assets.db` in a tiny SQLite 3 database. Instead, we stored the cache locally with the `--cache` flag. 
 
-We can see which BMCs were found with the `list` command.
+We can see what BMCs with Redfish were found with the `list` command.
 
 ```bash
 magellan list
@@ -515,9 +578,33 @@ You should see the emulated BMCs.
 # TODO: add list of emulated BMCs from `magellan list` output
 ```
 
-Now that we know the IP addresses of the BMCs, we can use the `collect` command to pull inventory data.
-### Collecting Hardware Inventory
+Now that we know the IP addresses of the BMCs, let's collect inventory data using the `collect` command.
+### Collecting and Updating Hardware Inventory
 
-When collecting inventory 
+We can use the cache to pull in inventory data from the BMCs. If the BMCs require a username and password, we can see them using the secrets store before we run `collect`.
 
-### Updating the Hardware Inventory 
+```bash
+TEMP_KEY=$(magellan secrets generatekey)  # ...or whatever you want to use for your key
+export MASTER_KEY=$TEMP_KEY
+magellan secrets store default $default_bmc_username:$default_bmc_password
+```
+
+This stores a default BMC username and password to use across all BMC nodes that do not have credentials specified. If we want to add specific credentials, we just need to change `default` to the host.
+
+```bash
+magellan secrets store https://172.16.0.101 $bmc01_username:$bmc01_password
+```
+
+The credentials will be used automatically when `collect` or `crawl` and ran. Additionally, when running `collect` have to add `-v` flag to see the output and `-o` to save it to a file. 
+
+```bash
+magellan collect -v -F yaml -o nodes.yaml
+```
+
+There should be a `nodes.yaml` file in the current directory. The file can be edited to use different values before uploading to SMD. Once done editing, send it off with the `send` command.
+
+```bash
+magellan send -F yaml -d @nodes.yaml https://demo.openchami.cluster:8443
+```
+
+This will store the inventory data in SMD like before with the information found from the scan.
