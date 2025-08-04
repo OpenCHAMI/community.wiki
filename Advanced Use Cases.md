@@ -15,12 +15,13 @@ Some of the use cases include:
 > This guide generally assumes that you have completed the tutorial and already have a working OpenCHAMI deployment.
 ## Adding SLURM and MPI to the Compute Node
 
-After getting our nodes to boot using our compute images, let's try to install SLURM using the OpenHPC recipe and run a test MPI job. We can do this at least two ways here:
+After getting our nodes to boot using our compute images, let's try to install SLURM and run a test MPI job. We can do this at least two ways here:
 
 - Create a new `compute-slurm` image similar to the `compute-debug` image using the `compute-base` image as a base. You do not have to rebuild the parent images unless you want to make changes to them, but keep in mind that you will also have to rebuild any derivative images as well. See the [Building Into the Image](#building-into-the-image) section for this method.
 
 - Change the cloud-init config to install SLURM and OpenMPI (or any other MPI package of choice) on boot. See the [Installing via Cloud-Init](#installing-via-cloud-init) section for this method.
 
+One thing to note here. We need to install and start `munge` and share the munge key *before* we start SLURM on our nodes. Since we want to protect the key, we will use [WireGuard with cloud-init](#using-wireguard-with-cloud-init) to share the key across compute nodes. 
 ### Prepare the Head Node
 
 Before we install SLURM, we need to install `munge` and set up the munge keys across our cluster. Let's download and install the latest release.
@@ -61,7 +62,7 @@ curl -fsSL https://download.schedmd.com/slurm/slurm-25.05.1.tar.bz2
 rpmbuild -ta slurm-25.05.1.tar.bz2
 ```
 
-Enable and start the `slurmctld` service on the head node (aka the "controller" node).
+We can go ahead and enable and start the `slurmctld` service on the head node (aka the "controller" node) since the `munge` service is already running.
 
 ```bash
 systemctl enable --now slurmctld
@@ -69,13 +70,13 @@ systemctl enable --now slurmctld
 
 ### Prepare the Compute Nodes
 
-Once the compute nodes have booted, we need to set them up like we did the head node. Like before, we need to do two things:
+We need to set up the compute nodes similar to the head node with munge and SLURM. Like before, we need to do two things:
 
 1. Propagate the `/etc/munge/mungekey` created on the head node
 2. Install SLURM and start `slurmd` service
 
-Both of these steps can be done either in the image or the cloud-init configuration.
-### Building Into the Image
+As mentioned before, we're going to do this in cloud-init to pass around our secrets securely to the nodes.
+#### Building Into the Image
 
 We can use the `image-builder` tool to build a new image with the SLURM and OpenMPI packages directly in the image. Since the new image will be for the compute nodes, we'll base our new image on the `compute-base` image definition from the tutorial. 
 
@@ -124,19 +125,27 @@ packages:
   - openmpi
 
 cmds:
-	# Add 'slurm' user to run 'slurmd'
+	# Add 'slurm' and 'munge' users to run 'slurmd' and 'munge' respectively
 	- cmd: "useradd -mG wheel slurm"
-	
-	# Enable and start the 'slurmd' service	
-	- cmd: "systemctl enable --now slurmd"
+	- cmd: "useradd -mG wheel munge"
 
-copyfiles:
-	# Copy the munge.key from the head node into the image
-	- '/etc/munge/munge.key:/etc/munge/munge.key'
+	# Install munge like on head node
+	```bash
+	- cmd: "curl -fsSL https://github.com/dun/munge/releases/download/munge-0.5.16/munge-0.5.16.tar.xz"
+	- cmd: "tar xJf munge-0.5.16.tar.xz"
+	- cmd: "cd munge-0.5.16"
+	- cmd: "./configure \
+		--prefix=/usr \
+	    --sysconfdir=/etc \
+	    --localstatedir=/var \
+		--runstatedir=/run"
+	- cmd: "make"
+	- cmd: "make check"
+	- cmd: "sudo make install"
 	
 ```
 
-Notice the changes to the new image definition. We changed the `options.name` and added `packages`, `cmds`, and `copyfiles`. Since we're basing this image on another image, we only need the packages we want to add to the new image. We can build the image and push it to S3 now.
+Notice the changes to the new image definition. We changed the `options.name` and added `packages`, and `cmds`. Since we're basing this image on another image, we only need the packages we want to add to the new image. We can build the image and push it to S3 now.
 
 ```bash
 podman run --rm --device /dev/fuse --network host -e S3_ACCESS=admin -e S3_SECRET=admin123 -v /opt/workdir/images/compute-slurm-rocky9.yaml:/home/builder/config.yaml ghcr.io/openchami/image-build:latest image-build --config config.yaml --log-level DEBUG
@@ -163,28 +172,9 @@ ochami bss boot params set -f yaml -d @/opt/workdir/boot/boot-compute-slurm.yaml
 ochami bss boot params get -F yaml
 ```
 
-Finally, boot the compute node.
+#### Installing via Cloud-Init
 
-```bash
-sudo virt-install \
-  --name compute1 \
-  --memory 4096 \
-  --vcpus 1 \
-  --disk none \
-  --pxe \
-  --os-variant centos-stream9 \
-  --network network=openchami-net,model=virtio,mac=52:54:00:be:ef:01 \
-  --graphics none \
-  --console pty,target_type=serial \
-  --boot network,hd \
-  --boot loader=/usr/share/OVMF/OVMF_CODE.secboot.fd,loader.readonly=yes,loader.type=pflash,nvram.template=/usr/share/OVMF/OVMF_VARS.fd,loader_secure=no \
-  --virt-type kvm
-```
-
-Your compute node should start up with iPXE output. If your node does not boot, check the [troubleshooting](Troubleshooting.md) sections for common issues.
-### Installing via Cloud-Init
-
-Alternatively, we can install the necessary SLURM and MPI packages after booting by adding packages to our cloud-init config and run a couple of commands to configure.
+Alternatively, we can install the necessary SLURM and OpenMPI packages after booting by adding packages to our cloud-init config and run a couple of commands to configure. This also gives us an opportunity to install and configure `munge` in one go instead of installing into the image and then setting up using cloud-init.
 
 Let's start by making changes to the cloud-init config file  in `/opt/workdir/cloud-init/computes.yaml`  that we used previously. Note that we are using a pre-built RPMs to install SLURM and OpenMPI from the Rocky 9 repos.
 
@@ -209,11 +199,59 @@ Let's start by making changes to the cloud-init config file  in `/opt/workdir/cl
 	    - slurm
 	    - openmpi
       cmds:
-	    - systemctl enable slurmd
+	    - curl -fsSL https://github.com/dun/munge/releases/download/munge-0.5.16/munge-0.5.16.tar.xz
+		- tar xJf munge-0.5.16.tar.xz
+		- cd munge-0.5.16
+		- "./configure \
+			--prefix=/usr \
+		    --sysconfdir=/etc \
+		    --localstatedir=/var \
+			--runstatedir=/run"
+		- make
+		- make check
+		- sudo make install
 ```
 
-We added the `packages` section to tell cloud-init to install the `slurm` and `openmpi` packages after booting the compute
+We added the `packages` section to tell cloud-init to install the `slurm` and `openmpi` packages after booting the compute. Then, we install `munge` just like we did before on the head node. 
+
+**TODO: add section about sharing the munge key using cloud-init wireguard**
 ### Run a Sample MPI job across two VMs
+
+Finally, once we have everything set up, we can boot the compute nodes.
+
+```bash
+sudo virt-install \
+  --name compute1 \
+  --memory 4096 \
+  --vcpus 1 \
+  --disk none \
+  --pxe \
+  --os-variant centos-stream9 \
+  --network network=openchami-net,model=virtio,mac=52:54:00:be:ef:01 \
+  --graphics none \
+  --console pty,target_type=serial \
+  --boot network,hd \
+  --boot loader=/usr/share/OVMF/OVMF_CODE.secboot.fd,loader.readonly=yes,loader.type=pflash,nvram.template=/usr/share/OVMF/OVMF_VARS.fd,loader_secure=no \
+  --virt-type kvm
+```
+
+Your compute node should start up with iPXE output. If your node does not boot, check the [troubleshooting](Troubleshooting.md) sections for common issues. Both SLURM and OpenMPI should be installed too, but we don't want to start the services yet since we have not set up munge on the node. Start another compute node and call it `compute2` using the MAC address specified below.
+
+```bash
+sudo virt-install \
+  --name compute2 \
+  --memory 4096 \
+  --vcpus 1 \
+  --disk none \
+  --pxe \
+  --os-variant centos-stream9 \
+  --network network=openchami-net,model=virtio,mac=52:54:00:be:ef:02 \
+  --graphics none \
+  --console pty,target_type=serial \
+  --boot network,hd \
+  --boot loader=/usr/share/OVMF/OVMF_CODE.secboot.fd,loader.readonly=yes,loader.type=pflash,nvram.template=/usr/share/OVMF/OVMF_VARS.fd,loader_secure=no \
+  --virt-type kvm
+```
 
 After we have installed both SLURM and OpenMPI on the compute node, let's try and launch a "hello world" MPI job. To do so, we will need three things:
 
