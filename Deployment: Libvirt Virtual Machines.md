@@ -23,8 +23,7 @@ This guide largely follows the same setup procedure as the tutorial in thie Wiki
   - `virt-install`
   - `qemu-img`
   - KVM
-- Docker of Podman (for running a quick webserver)
-  - This is not necessary if the user wants to use something else for the webserver though the guide assumes Docker
+- Python 3 (for running a quick webserver)
 
 ## 0.2 Contents
 
@@ -156,8 +155,7 @@ autopart
 # System timezone
 #timezone America/Denver --utc
 
-# Admin password
-# We don't need to add every user as users will be provisioned by Ansible later.
+# Use known user and password
 rootpw --lock
 user --groups=wheel --name=rocky --password=rocky
 
@@ -184,13 +182,10 @@ reboot
 EOF
 ```
 
-Finally, we'll run the webserver in a container to serve out the kickstart file:
-
-> [!NOTE]
-> Docker is used here, though Podman will work just as well. Simply replace `docker` with `podman` in the command below.
+Finally, we'll run the webserver as a daemon to serve our the kickstart file:
 
 ```
-docker run --rm -d -n kickstart_server -v ./serve:/usr/share/nginx/html -p 8000:80 nginx
+python3 -m http.server -d ./serve 8000 &
 ```
 
 ### 1.1.2 Set Up Libvirt Networks
@@ -309,10 +304,28 @@ Exit the console with `Ctrl`+`]`. If you ever need to access the console again (
 sudo virsh console head
 ```
 
-We can now stop the Kickstart server:
+We can now stop the Kickstart server. If we run:
 
 ```
-docker stop kickstart_server
+jobs
+```
+
+we should see our python server running:
+
+```
+[1]  + running    python3 -m http.server -d ./serve 8000
+```
+
+We can stop it with:
+
+```
+kill %1
+```
+
+and we should see:
+
+```
+[1]  + terminated  python3 -m http.server -d ./serve 8000
 ```
 
 Login to the head node via SSH:
@@ -1646,6 +1659,8 @@ ssh root@172.16.0.1
 
 # 5 Teardown
 
+## Libvirt
+
 This section should be run **from the host**.
 
 In order to destroy this VM setup, both the VMs and the networks should be brought down.
@@ -1686,8 +1701,28 @@ Delete the head node's boot disk:
 rm head.img
 ```
 
-If the Kickstart server is still running, stop it with:
+## Kickstart Server
+
+Check if the Kickstart server is still running with:
 
 ```
-docker stop kickstart_server
+jobs
+```
+
+If we see:
+
+```
+[1]  + running    python3 -m http.server -d ./serve 8000
+```
+
+when we can kill it with:
+
+```
+kill %1
+```
+
+and we should see:
+
+```
+[1]  + terminated  python3 -m http.server -d ./serve 8000
 ```
