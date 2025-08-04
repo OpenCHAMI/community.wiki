@@ -418,10 +418,12 @@ Restart=always
 
 When nodes boot in OpenCHAMI, they make a request out to the `cloud-init-server` to retrieve a cloud-init config. The request is not encrypted and can be intercepted and modified.
 
-# Using WireGuard with Cloud-Init
+## Using WireGuard with Cloud-Init
 
 The OpenCHAMI cloud-init metadata server includes a feature to enable a wireguard tunnel **before** running cloud-init.
-## Create a systemd override file for cloud-init
+
+**TODO: Add more content on how to do this**
+### Create a systemd override file for cloud-init
 
 ```ini
 [Service]
@@ -430,7 +432,7 @@ ExecStartPre=/usr/local/bin/ochami-wg-cloud-init-setup.sh
 ExecPostStop=/bin/bash -c "ip link delete wg0"
 ```
 
-## Create a Script to Activate WireGuard
+### Create a Script to Activate WireGuard
 
 ```bash
 #!/bin/sh
@@ -487,7 +489,7 @@ rm /etc/wireguard/private.key
 rm /etc/wireguard/public.key
 ```
 
-## Add the Scripts to Your Image
+### Add the Scripts to Your Image
 
 ```yaml
 copyfiles:
@@ -498,7 +500,7 @@ copyfiles:
 
 ```
 
-## Restart `cloud-init-server` with WireGuard
+Restart `cloud-init-server` with WireGuard.
 
 # Using Image Layers to Customize Boot Image with a Common Base
 

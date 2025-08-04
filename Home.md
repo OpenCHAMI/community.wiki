@@ -2,6 +2,9 @@
 
 Welcome to the OpenCHAMI wiki! This wiki is provides a unified guide and documentation for using and deploying OpenCHAMI. Here are some links to get started with the software.
 
+> [!NOTE]
+> The OpenCHAMI wiki is a work-in-progress. Expect periodic updates as the software and ecosystem changes over time.
+
 ## Getting Started
 
 Looking to get started with OpenCHAMI? Take a look at [[Getting Started]].
