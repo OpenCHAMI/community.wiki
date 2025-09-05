@@ -62,6 +62,7 @@ This guide largely follows the same setup procedure as the tutorial in thie Wiki
     - [3.2.7 Configure the Compute Debug Image](#327-configure-the-compute-debug-image)
     - [3.2.8 Build the Debug Image](#328-build-the-debug-image)
     - [3.2.9 Verify Boot Artifacts](#329-verify-boot-artifacts)
+    - [3.2.10 Simplify Image Build Command](#3210-simplify-image-build-command)
   - [3.3 Set Boot Parameters](#33-set-boot-parameters)
     - [3.3.1 Configure the BSS Payload](#331-configure-the-bss-payload)
     - [3.3.2 Send the BSS Payload](#332-send-the-bss-payload)
@@ -75,6 +76,8 @@ This guide largely follows the same setup procedure as the tutorial in thie Wiki
   - [4.2 Access](#42-access)
   - [4.3 Next Steps](#43-next-steps)
 - [5 Teardown](#5-teardown)
+  - [Libvirt](#libvirt)
+  - [Kickstart Server](#kickstart-server)
 
 # 1 Setup
 
@@ -830,7 +833,7 @@ curl -L https://github.com/regclient/regclient/releases/latest/download/regctl-l
 Make sure config got set:
 
 ```
-cat ~/.regctl/config.json 
+cat ~/.regctl/config.json
 ```
 
 Output should be:
@@ -1000,7 +1003,7 @@ podman run \
   --device /dev/fuse \
   --network host \
   -v /etc/openchami/data//images/rocky-base-9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build:latest \
+  ghcr.io/openchami/image-build-el9:v0.1.1 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1104,7 +1107,7 @@ podman run \
   -e S3_ACCESS=admin \
   -e S3_SECRET=admin123 \
   -v /etc/openchami/data/images/compute-base-rocky9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build:latest \
+  ghcr.io/openchami/image-build-el9:v0.1.1 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1225,7 +1228,7 @@ podman run \
   -e S3_ACCESS=admin \
   -e S3_SECRET=admin123 \
   -v /etc/openchami/data/images/compute-debug-rocky9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build:latest \
+  ghcr.io/openchami/image-build-el9:v0.1.1 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1267,6 +1270,92 @@ In this case:
 - SquashFS image path: `boot-images/compute/debug/rocky9.6-compute-debug-rocky9`
 
 **Copy these _for your kernel version_**. Do not copy from here as the versions may be different.
+
+### 3.2.10 Simplify Image Build Command
+
+We can create a function for the image-building command so we don't have to type out that long Podman command each time.
+
+**Edit as root:** **`/etc/profile.d/build-image.sh`**
+
+```bash
+build-image-rh9()
+{
+    if [ -z "$1" ]; then
+        echo 'Path to image config file required.' 1>&2;
+        return 1;
+    fi;
+    if [ ! -f "$1" ]; then
+        echo "$1 does not exist." 1>&2;
+        return 1;
+    fi;
+    podman run \
+            --rm \
+            --device /dev/fuse \
+            -e S3_ACCESS=admin \
+            -e S3_SECRET=admin123 \
+            -v "$(realpath $1)":/home/builder/config.yaml:Z \
+            ${EXTRA_PODMAN_ARGS} \
+            ghcr.io/openchami/image-build-el9:v0.1.1 \
+            image-build \
+                --config config.yaml \
+                --log-level DEBUG
+}
+
+build-image-rh8()
+{
+    if [ -z "$1" ]; then
+        echo 'Path to image config file required.' 1>&2;
+        return 1;
+    fi;
+    if [ ! -f "$1" ]; then
+        echo "$1 does not exist." 1>&2;
+        return 1;
+    fi;
+    podman run \
+           --rm \
+           --device /dev/fuse \
+           -e S3_ACCESS=admin \
+           -e S3_SECRET=admin123 \
+           -v "$(realpath $1)":/home/builder/config.yaml:Z \
+           ${EXTRA_PODMAN_ARGS} \
+           ghcr.io/openchami/image-build:v0.1.0 \
+           image-build \
+                --config config.yaml \
+                --log-level DEBUG
+}
+alias build-image=build-image-rh9
+```
+
+This will be applied on every login, so source it to apply the current session:
+
+```bash
+source /etc/profile.d/build-image.sh
+```
+
+Now, we can build images with:
+
+```
+build-image /path/to/image/config.yaml
+```
+
+We can ensure that our alias is getting used:
+
+```
+$ which build-image
+alias build-image='build-image-rh9'
+        build-image-rh9 ()
+        {
+            if [ -z "$1" ]; then
+                echo 'Path to image config file required.' 1>&2;
+                return 1;
+            fi;
+            if [ ! -f "$1" ]; then
+                echo "$1 does not exist." 1>&2;
+                return 1;
+            fi;
+            podman run --rm --device /dev/fuse -e S3_ACCESS=admin -e S3_SECRET=admin123 -v "$(realpath $1)":/home/builder/config.yaml:Z ${EXTRA_PODMAN_ARGS} ghcr.io/openchami/image-build-el9:v0.1.1 image-build --config config.yaml --log-level DEBUG
+        }
+```
 
 ## 3.3 Set Boot Parameters
 
@@ -1638,7 +1727,7 @@ Since cloud-init regenerates SSH host keys on every boot, we can provide a confi
 > [!NOTE]
 > Cloud-Init is able to provide consistent keys, but we skip this for simplicity.
 
-**Edit as root: `/etc/ssh/ssh\_config.d/ignore.conf`**
+**Edit as root: `/etc/ssh/ssh_config.d/ignore.conf`**
 
 ```
 Match host=nid???,de???,x????c?s?b?n?,172.16.0.*
