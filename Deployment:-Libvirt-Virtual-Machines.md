@@ -110,7 +110,7 @@ mkdir serve
 Then, we will create the Kickstart file for our head node and place it there:
 
 ```
-cat <<EOF > serve/kickstart.conf
+cat <<'EOF' > serve/kickstart.conf
 #version=RHEL9
 # Use text install
 text
@@ -133,7 +133,7 @@ keyboard --xlayouts='us'
 lang en_US.UTF-8
 
 # Network information
-network  --bootproto=static --device=enp1s0 --ip=auto --ipv6=auto --activate
+network  --bootproto=static --device=enp1s0 --bootproto=auto --ipv6=auto --activate
 network  --bootproto=static --device=enp2s0 --ip=172.16.0.254 --netmask=255.255.255.0 --ipv6=auto --activate
 network  --hostname=head
 
@@ -258,7 +258,7 @@ sudo virt-install \
   --network network=openchami-net-external,model=virtio,mac=52:54:00:c0:fe:01 \
   --network network=openchami-net-internal,model=virtio,mac=52:54:00:be:ef:ff \
   --graphics none \
-  --location 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/kickstart/' \
+  --location 'https://dl.rockylinux.org/pub/rocky/9/BaseOS/x86_64/kickstart' \
   --console pty,target_type=serial \
   --boot hd \
   --boot loader=/usr/share/OVMF/OVMF_CODE.secboot.fd,loader.readonly=yes,loader.type=pflash,nvram.template=/usr/share/OVMF/OVMF_VARS.fd,loader_secure=no \
@@ -274,6 +274,19 @@ sudo virt-install \
 > ```
 >
 > Check the path under **/usr/share/OVMF**. Some distros store the files under a variant name under a variant directory (e.g. on Arch Linux, this file is at **/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd** for x86\_64 hosts).
+
+> [!TIP]
+> When running the `virt-install` command above, if the following errors occur (assuming `openchami-vm-workdir` is in `/home/user`):
+> ```
+> WARNING  /home/user/openchami-vm-workdir/head.img may not be accessible by the hypervisor. You will need to grant the 'qemu' user search permissions for the following directories: ['/home/user']         
+> ...    
+> ERROR    Cannot access storage file '/home/user/openchami-vm-workdir/head.img' (as uid:107, gid:107): Permission denied 
+> ```
+> Allow the `qemu` user to search the problematic directory:
+> ```
+> setfacl -m u:qemu:x /home/user
+> ```
+> and try again.
 
 > [!TIP]
 > If the VM installation fails for any reason, it can be destroyed and undefined so that the install command can be run again.
@@ -522,6 +535,54 @@ server4:
 EOF
 ```
 
+Update the CoreDNS config as well:
+
+```
+cat <<EOF | sudo tee /etc/openchami/configs/Corefile
+.:53 {
+    # Enable readiness endpoint.
+    ready
+
+    # Bind Prometheus metrics endpoint.
+    prometheus 0.0.0.0:9153
+
+    # Bind to specific IP address.
+    bind 172.16.0.254
+
+    # Specify DNS forwarders.
+    #forward . 8.8.8.8
+
+    # Generate DNS records based on BMC and node data in SMD.
+    coresmd {
+        # Base URI of OpenCHAMI cluster. The SMD base endpoint is appended to this
+        # when requesting node and BMC data from SMD.
+        smd_url https://demo.openchami.cluster:8443
+
+        # Path to CA certificate bundle to use when verifying TLS for smd_url.
+        ca_cert /root_ca/root_ca.crt
+
+        # Frequency to update the SMD data cache.
+        cache_duration 30s
+
+        # DNS zone configurations based on records generated from SMD data.
+        zone openchami.cluster {
+            # Besides generating DNS records for nodes based on xname, a custom
+            # record format can be specified based on the node ID. For instance:
+            #
+            # nodes de{03d}
+            #
+            # will produce:
+            #
+            # de001.openchami.cluster
+            #
+            # for node ID 1 and domain openchami.cluster.
+            nodes de{02d}
+        }
+    }
+}
+EOF
+```
+
 Configure cluster certificates to have the FQDN that we will set for our cluster (needs to match the one in **/etc/hosts**):
 
 ```
@@ -578,7 +639,8 @@ openchami.target
 ● ├─bss-init.service
 ● ├─bss.service
 ● ├─cloud-init-server.service
-● ├─coresmd.service
+● ├─coresmd-coredhcp.service
+● ├─coresmd-coredns.service
 ● ├─haproxy.service
 ● ├─hydra-gen-jwks.service
 ● ├─hydra-migrate.service
@@ -587,6 +649,7 @@ openchami.target
 ● ├─opaal.service
 ● ├─openchami-cert-trust.service
 ● ├─postgres.service
+● ├─smd-init.service
 ● ├─smd.service
 ● └─step-ca.service
 ```
@@ -620,15 +683,15 @@ ochami version
 We should get output like:
 
 ```
-Version:    0.3.6
-Tag:        v0.3.6
+Version:    0.5.4
+Tag:        v0.5.4
 Branch:     HEAD
-Commit:     b9dc31738b249698c9ba0f7b224010232279f71b
+Commit:     1219bee4704bf00e3115b06ca2d9089db4342417
 Git State:  clean
-Date:       2025-08-01T19:16:39Z
-Go:         go1.24.5
+Date:       2025-09-19T22:46:05Z
+Go:         go1.25.1
 Compiler:   gc
-Build Host: pkrvmjbmru5nbw0
+Build Host: runnervmf4ws1
 Build User: runner
 ```
 
@@ -662,7 +725,7 @@ log:
 ### 2.3.3 Check Access to Services
 
 ```
-ochami bss status
+ochami bss service status
 ```
 
 ### 2.3.4 Generate Access Token
@@ -702,7 +765,8 @@ nodes:
   xname: x1000c0s0b0n0
   bmc_mac: de:ca:fc:0f:fe:e1
   bmc_ip: 172.16.0.101
-  group: compute
+  groups:
+  - compute
   interfaces:
   - mac_addr: 52:54:00:be:ef:01
     ip_addrs:
@@ -713,7 +777,8 @@ nodes:
   xname: x1000c0s0b1n0
   bmc_mac: de:ca:fc:0f:fe:e2
   bmc_ip: 172.16.0.102
-  group: compute
+  groups:
+  - compute
   interfaces:
   - mac_addr: 52:54:00:be:ef:02
     ip_addrs:
@@ -724,7 +789,8 @@ nodes:
   xname: x1000c0s0b2n0
   bmc_mac: de:ca:fc:0f:fe:e3
   bmc_ip: 172.16.0.103
-  group: compute
+  groups:
+  - compute
   interfaces:
   - mac_addr: 52:54:00:be:ef:03
     ip_addrs:
@@ -735,7 +801,8 @@ nodes:
   xname: x1000c0s0b3n0
   bmc_mac: de:ca:fc:0f:fe:e4
   bmc_ip: 172.16.0.104
-  group: compute
+  groups:
+  - compute
   interfaces:
   - mac_addr: 52:54:00:be:ef:04
     ip_addrs:
@@ -746,7 +813,8 @@ nodes:
   xname: x1000c0s0b4n0
   bmc_mac: de:ca:fc:0f:fe:e5
   bmc_ip: 172.16.0.105
-  group: compute
+  groups:
+  - compute
   interfaces:
   - mac_addr: 52:54:00:be:ef:05
     ip_addrs:
@@ -860,7 +928,7 @@ Install it:
 sudo dnf install -y s3cmd
 ```
 
-**Edit as normal user: `~/s3.cfg`**
+**Edit as normal user: `~/.s3cfg`**
 
 ```ini
 # Setup endpoint
@@ -1003,7 +1071,7 @@ podman run \
   --device /dev/fuse \
   --network host \
   -v /etc/openchami/data//images/rocky-base-9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build-el9:v0.1.1 \
+  ghcr.io/openchami/image-build-el9:v0.1.2 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1107,7 +1175,7 @@ podman run \
   -e S3_ACCESS=admin \
   -e S3_SECRET=admin123 \
   -v /etc/openchami/data/images/compute-base-rocky9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build-el9:v0.1.1 \
+  ghcr.io/openchami/image-build-el9:v0.1.2 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1228,7 +1296,7 @@ podman run \
   -e S3_ACCESS=admin \
   -e S3_SECRET=admin123 \
   -v /etc/openchami/data/images/compute-debug-rocky9.yaml:/home/builder/config.yaml \
-  ghcr.io/openchami/image-build-el9:v0.1.1 \
+  ghcr.io/openchami/image-build-el9:v0.1.2 \
   image-build --config config.yaml --log-level DEBUG
 ```
 
@@ -1295,7 +1363,7 @@ build-image-rh9()
             -e S3_SECRET=admin123 \
             -v "$(realpath $1)":/home/builder/config.yaml:Z \
             ${EXTRA_PODMAN_ARGS} \
-            ghcr.io/openchami/image-build-el9:v0.1.1 \
+            ghcr.io/openchami/image-build-el9:v0.1.2 \
             image-build \
                 --config config.yaml \
                 --log-level DEBUG
@@ -1318,7 +1386,7 @@ build-image-rh8()
            -e S3_SECRET=admin123 \
            -v "$(realpath $1)":/home/builder/config.yaml:Z \
            ${EXTRA_PODMAN_ARGS} \
-           ghcr.io/openchami/image-build:v0.1.0 \
+           ghcr.io/openchami/image-build:v0.1.2 \
            image-build \
                 --config config.yaml \
                 --log-level DEBUG
@@ -1353,7 +1421,7 @@ alias build-image='build-image-rh9'
                 echo "$1 does not exist." 1>&2;
                 return 1;
             fi;
-            podman run --rm --device /dev/fuse -e S3_ACCESS=admin -e S3_SECRET=admin123 -v "$(realpath $1)":/home/builder/config.yaml:Z ${EXTRA_PODMAN_ARGS} ghcr.io/openchami/image-build-el9:v0.1.1 image-build --config config.yaml --log-level DEBUG
+            podman run --rm --device /dev/fuse -e S3_ACCESS=admin -e S3_SECRET=admin123 -v "$(realpath $1)":/home/builder/config.yaml:Z ${EXTRA_PODMAN_ARGS} ghcr.io/openchami/image-build-el9:v0.1.2 image-build --config config.yaml --log-level DEBUG
         }
 ```
 
@@ -1403,9 +1471,28 @@ macs:
   - 52:54:00:be:ef:05
 ```
 
-**Edit as root: `/etc/openchami/data/boot/boot-compute-debug.yaml`**
+Create the payload for BSS, **/etc/openchami/data/boot/boot-compute-debug.yaml**, that contains the URIs for the boot artifacts:
 
-Use the above format and paste in your boot artifact paths.
+```bash
+URIS=$(s3cmd ls -Hr s3://boot-images | grep compute/debug | awk '{print $4}' | sed 's-s3://-http://172.16.0.254:9000/-' | xargs)
+URI_IMG=$(echo "$URIS" | cut -d' ' -f1)
+URI_INITRAMFS=$(echo "$URIS" | cut -d' ' -f2)
+URI_KERNEL=$(echo "$URIS" | cut -d' ' -f3)
+cat <<EOF | sudo tee /etc/openchami/data/boot/boot-compute-debug.yaml
+---
+kernel: '${URI_KERNEL}'
+initrd: '${URI_INITRAMFS}'
+params: 'nomodeset ro root=live:${URI_IMG} ip=dhcp overlayroot=tmpfs overlayroot_cfgdisk=disabled apparmor=0 selinux=0 console=ttyS0,115200 ip6=off cloud-init=enabled ds=nocloud-net;s=http://172.16.0.254:8081/cloud-init'
+macs:
+  - 52:54:00:be:ef:01
+  - 52:54:00:be:ef:02
+  - 52:54:00:be:ef:03
+  - 52:54:00:be:ef:04
+  - 52:54:00:be:ef:05
+EOF
+```
+
+Examine the `tee` output to make sure the format matches the example above.
 
 ### 3.3.2 Send the BSS Payload
 
@@ -1463,7 +1550,7 @@ ssh-keygen -t ed25519
 
 Create a payload to send to cloud-init to set the cluster-wide defaults (notice that we add our SSH public key to the `public-keys` list):
 
-```
+```bash
 cat <<EOF | sudo tee /etc/openchami/data/cloud-init/ci-defaults.yaml
 ---
 base-url: "http://172.16.0.254:8081/cloud-init"
