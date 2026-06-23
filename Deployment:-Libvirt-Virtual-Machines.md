@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> This guide has been adapted and now lives at https://openchami.org/docs/tutorial/.
+
 # 0 Overview
 
 This guide walks through setting up a virtual OpenCHAMI cluster using [Libvirt](https://libvirt.org/) virtual machines. Everything will be virtualized so that the only requirement to run this guide is a working Libvirt installation. The only other requirement is to run a webserver to serve boot config for the head node, and this guide assumes Docker is present to use.
