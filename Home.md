@@ -1,5 +1,8 @@
 # OpenCHAMI Wiki
 
+> [!IMPORTANT]
+> This Wiki is deprecated in favor of the upstream site: https://openchami.org/docs
+
 Welcome to the OpenCHAMI wiki! This wiki is provides a unified guide and documentation for using and deploying OpenCHAMI. Here are some links to get started with the software.
 
 > [!NOTE]
